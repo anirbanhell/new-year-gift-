@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>New Year Surprise</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --bg-deep: #05070a;
+            --ticket-bg: #0f172a;
+            --gold: #fde047;
+            --pink-box: #ff7eb9;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            background-color: var(--bg-deep);
+            height: 100vh;
+            overflow: hidden;
+            font-family: 'Poppins', sans-serif;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Galaxy Background */
+        .galaxy {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at center, #0f172a 0%, #05070a 100%);
+            z-index: -1;
+        }
+        .star {
+            position: absolute; background: white; border-radius: 50%;
+            opacity: 0.5; animation: twinkle var(--t) infinite ease-in-out;
+        }
+        @keyframes twinkle { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
+
+        .screen {
+            position: absolute; width: 100%; height: 100%;
+            display: none; flex-direction: column; align-items: center;
+            justify-content: center; text-align: center; padding: 20px;
+        }
+        .active { display: flex; }
+
+        /* --- SCREEN 1: HEART --- */
+        .heart-btn {
+            width: 80px; height: 80px; background: #1e293b;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 50%; cursor: pointer; position: relative; overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .heart-fill {
+            position: absolute; bottom: 0; width: 100%; height: 0%;
+            background: #ff7eb9; transition: height 0.1s linear;
+        }
+
+        /* --- SCREEN 2: CARDS & PINK BOX --- */
+        .cards-wrap { 
+            position: relative; width: 300px; height: 350px; 
+            display: flex; justify-content: center; align-items: center;
+            perspective: 1000px;
+        }
+        .gift-box-pink {
+            width: 100px; height: 100px; background: var(--pink-box);
+            border-radius: 18px; display: flex; align-items: center;
+            justify-content: center; font-size: 50px; cursor: pointer;
+            z-index: 1; box-shadow: 0 0 30px rgba(255, 126, 185, 0.6);
+            transition: transform 0.3s;
+        }
+
+        .drag-card {
+            position: absolute; width: 160px; height: 220px; border-radius: 15px;
+            padding: 20px; display: flex; flex-direction: column; justify-content: center;
+            align-items: center; color: #333; font-weight: 700;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.6); 
+            cursor: grab; touch-action: none; z-index: 10;
+        }
+
+        /* --- SCREEN 3: GLOWING TICKET --- */
+        .ticket-visual {
+            width: 320px; background: var(--ticket-bg); border: 2px solid var(--gold);
+            border-radius: 20px; padding: 30px; position: relative;
+            transform: scale(0.5); opacity: 0;
+            transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+            overflow: hidden; 
+        }
+        
+        .ticket-visual.pop { 
+            transform: scale(1); 
+            opacity: 1; 
+            box-shadow: 0 0 20px rgba(253, 224, 71, 0.2), 0 0 40px rgba(253, 224, 71, 0.1);
+            animation: pulseGlow 2s infinite ease-in-out;
+        }
+
+        .ticket-visual::before {
+            content: '';
+            position: absolute;
+            top: -50%; left: -50%;
+            width: 200%; height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(253, 224, 71, 0.1), transparent);
+            transform: rotate(45deg);
+            animation: ticketShine 3s infinite;
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 20px rgba(253, 224, 71, 0.3); }
+            50% { box-shadow: 0 0 40px rgba(253, 224, 71, 0.6); }
+        }
+
+        @keyframes ticketShine {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+        
+        .fly-back { transform: scale(0) translateZ(-800px) rotateX(20deg); opacity: 0; transition: all 0.8s ease-in !important; }
+
+        /* --- SECTION 4: FLIP CARD --- */
+        .flip-card {
+            width: 300px; height: 420px;
+            perspective: 1000px;
+            opacity: 0; transform: scale(0.5);
+            transition: all 0.8s ease;
+        }
+        .flip-card.show { opacity: 1; transform: scale(1); }
+
+        .flip-card-inner {
+            position: relative;
+            width: 100%; height: 100%;
+            text-align: center;
+            transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+            cursor: pointer;
+        }
+
+        .flip-card.flipped .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .face {
+            position: absolute; width: 100%; height: 100%;
+            backface-visibility: hidden;
+            border-radius: 20px; overflow: hidden;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+        }
+
+        .face.front {
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%);
+            display: flex; flex-direction: column; align-items: center;
+            justify-content: center; border: 8px solid white;
+            z-index: 2;
+        }
+
+        .face.front h1 { font-size: 4rem; color: white; text-shadow: 2px 2px 10px rgba(0,0,0,0.1); }
+        .face.front p { color: white; font-weight: bold; letter-spacing: 3px; font-size: 0.9rem; }
+
+        .face.back {
+            background: white; color: #333;
+            transform: rotateY(180deg);
+            padding: 30px; display: flex; flex-direction: column;
+        }
+
+        .scroll-message {
+            overflow-y: auto; text-align: left;
+            font-size: 1.1rem; line-height: 1.6; height: 100%;
+            padding-right: 5px;
+            /* FIX: Allow scrolling on touch devices */
+            touch-action: pan-y;
+            -webkit-overflow-scrolling: touch;
+        }
+    </style>
+</head>
+<body>
+
+<div class="galaxy" id="stars"></div>
+
+<div class="screen active" id="s1">
+    <h2 style="margin-bottom:10px;">A little surprise for you</h2>
+    <p>Before this year begins</p>
+    <div class="heart-btn" id="holdBtn">
+        <div class="heart-fill" id="fill"></div>
+        <span style="z-index:2; font-size:35px;">❤️</span>
+    </div>
+    <p style="margin-top:20px; font-size:0.8rem; opacity:0.6;">Tap and hold</p>
+</div>
+
+<div class="screen" id="s2">
+    <h2>Something is waiting for you</h2>
+    <p>Move the little distractions aside</p>
+    <div class="cards-wrap">
+        <div class="gift-box-pink" onclick="popperEffect()">🎁</div>
+        <div class="drag-card" style="background:#ffcfdf; top:-10px; left:-10px; transform: rotate(-5deg);">🌧️<br>Bad Days</div>
+        <div class="drag-card" style="background:#fff4bd; top:10px; right:-15px; transform: rotate(3deg);">😫<br>Stress</div>
+        <div class="drag-card" style="background:#c5ebfe; bottom:-5px; left:5px; transform: rotate(-2deg);">💼<br>Work</div>
+        <div class="drag-card" style="background:#e2f0cb; bottom:15px; right:5px; transform: rotate(4deg);">📍<br>Distance</div>
+    </div>
+</div>
+
+<div class="screen" id="s3">
+    <div class="ticket-visual" id="ticket">
+        <div style="background:#fde04722; width:50px; height:50px; border-radius:50%; margin:0 auto 15px; display:flex; align-items:center; justify-content:center;">
+            <span style="color:var(--gold); font-size:24px;">🎫</span>
+        </div>
+        <h2 style="font-family:serif; letter-spacing:2px; font-size: 1.3rem;">GOLDEN TICKET</h2>
+        <div style="border-top:1px dashed #334155; margin:15px 0;"></div>
+        <p style="color:#94a3b8; font-size:0.7rem;">VALID FOR EVERY DAY AHEAD</p>
+        <h3 style="margin:20px 0; font-style:italic; font-weight: 500;">"Unlimited Love & Smiles"</h3>
+        <button style="margin-top:10px; background:var(--gold); border:none; color:#000; padding:10px 20px; border-radius:10px; cursor:pointer; font-weight:bold;" onclick="claim()">CLAIM TICKET ></button>
+    </div>
+</div>
+
+<div class="screen" id="s4">
+    <div class="flip-card" id="mainCard">
+        <div class="flip-card-inner" onclick="this.parentElement.classList.toggle('flipped')">
+            <div class="face front">
+                <p>HAPPY NEW YEAR</p>
+                <h1>2026</h1>
+                <div style="font-size: 40px; margin-top: 10px;">✨🧸✨</div>
+            </div>
+            <div class="face back">
+                <h3 style="color:#ff7eb9; margin-bottom:10px;">For my Cutiepie :)</h3>
+                <div class="scroll-message" id="messageBox">
+                    I hope this year brings you calm mornings, peaceful nights, and little moments that make you smile without any reason. 
+                    <br><br>
+                    No matter what this year holds for you, I hope you always feel supported, valued, and understood.
+                    <br><br>
+                    You deserve a year filled with happiness. May this year be gentle with you, and give you everything your heart has been hoping for.
+                    <br><br>
+                    Wishing you a beautiful New Year! ✨
+                </div>
+            </div>
+        </div>
+    </div>
+    <p style="margin-top:20px; opacity:0.5;">Tap the card to flip</p>
+</div>
+
+<script>
+    const starBox = document.getElementById('stars');
+    for(let i=0; i<120; i++) {
+        const s = document.createElement('div'); s.className = 'star';
+        s.style.top = Math.random()*100+'%'; s.style.left = Math.random()*100+'%';
+        s.style.width = s.style.height = Math.random()*2.5+'px';
+        s.style.setProperty('--t', Math.random()*3+2+'s');
+        starBox.appendChild(s);
+    }
+
+    function next(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById('s'+id).classList.add('active');
+        if(id === 3) setTimeout(() => document.getElementById('ticket').classList.add('pop'), 100);
+    }
+
+    let hT, hP = 0;
+    const hB = document.getElementById('holdBtn'), hF = document.getElementById('fill');
+    const sH = () => hT = setInterval(() => {
+        hP += 2; hF.style.height = hP+'%';
+        if(hP>=100) { clearInterval(hT); next(2); }
+    }, 30);
+    const eH = () => { clearInterval(hT); hP=0; hF.style.height='0%'; };
+    hB.onmousedown = hB.ontouchstart = sH;
+    hB.onmouseup = hB.ontouchend = eH;
+
+    document.querySelectorAll('.drag-card').forEach(card => {
+        let x=0, y=0;
+        card.onpointerdown = (e) => {
+            card.setPointerCapture(e.pointerId);
+            let ox = e.clientX - x, oy = e.clientY - y;
+            card.onpointermove = (ev) => {
+                x = ev.clientX - ox; y = ev.clientY - oy;
+                card.style.transform = `translate(${x}px, ${y}px) rotate(${x/10}deg)`;
+            };
+            card.onpointerup = () => card.onpointermove = null;
+        };
+    });
+
+    function popperEffect() {
+        confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
+        setTimeout(() => next(3), 1200);
+    }
+
+    function claim() {
+        const ticket = document.getElementById('ticket');
+        ticket.classList.add('fly-back');
+        setTimeout(() => {
+            next(4);
+            setTimeout(() => document.getElementById('mainCard').classList.add('show'), 50);
+        }, 800);
+    }
+
+    // FIX: This ensures clicking inside the scroll box doesn't flip the card back
+    document.getElementById('messageBox').addEventListener('click', function(e) {
+        e.stopPropagation();
+    });
+</script>
+
+</body>
+</html>
